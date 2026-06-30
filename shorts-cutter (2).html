@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shorts Cutter — YouTube Shorts Converter</title>
+<style>
+  body { margin: 0; padding: 20px; background: #0a0a0b; }
+  #shorts-cutter-root {
+    --bg: #111113;
+    --surface: #1b1b1e;
+    --surface-2: #232328;
+    --border: #2e2e34;
+    --text: #f2f2f3;
+    --text-muted: #9b9ba3;
+    --accent: #ff5d5d;
+    --accent-2: #4fd1c5;
+    --success: #4ade80;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    border-radius: 16px;
+    padding: 28px;
+    max-width: 760px;
+    margin: 0 auto;
+    box-sizing: border-box;
+  }
+  #shorts-cutter-root * { box-sizing: border-box; }
+  #shorts-cutter-root .hidden { display: none !important; }
+
+  #shorts-cutter-root header { margin-bottom: 22px; }
+  #shorts-cutter-root .eyebrow {
+    font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--accent-2); font-weight: 700; margin-bottom: 8px;
+  }
+  #shorts-cutter-root h1 {
+    font-size: 26px; margin: 0 0 8px; font-weight: 800; letter-spacing: -0.01em;
+  }
+  #shorts-cutter-root .subtitle { color: var(--text-muted); font-size: 14px; line-height: 1.55; margin: 0; }
+
+  #shorts-cutter-root .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px; margin-bottom: 14px;
+  }
+  #shorts-cutter-root .card-head {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+  }
+  #shorts-cutter-root h2 { font-size: 14px; margin: 0; font-weight: 700; }
+  #shorts-cutter-root .badge {
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--accent-2);
+    font-family: var(--mono); font-size: 12px; padding: 3px 9px; border-radius: 999px;
+  }
+
+  #shorts-cutter-root .dropzone {
+    border: 2px dashed var(--border); text-align: center; padding: 48px 20px;
+    cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  #shorts-cutter-root .dropzone.drag { border-color: var(--accent); background: var(--surface-2); }
+  #shorts-cutter-root .dz-icon { font-size: 30px; margin-bottom: 10px; }
+  #shorts-cutter-root .dz-title { font-weight: 700; margin: 0 0 4px; }
+  #shorts-cutter-root .dz-sub { color: var(--text-muted); font-size: 13px; margin: 0; }
+
+  #shorts-cutter-root .preview-card video {
+    width: 100%; border-radius: 8px; background: #000; max-height: 320px;
+  }
+  #shorts-cutter-root .meta {
+    font-family: var(--mono); font-size: 12px; color: var(--text-muted); margin-top: 10px;
+  }
+
+  #shorts-cutter-root input[type=range] { width: 100%; accent-color: var(--accent); margin-bottom: 12px; }
+
+  #shorts-cutter-root .btn-primary, #shorts-cutter-root .btn-secondary, #shorts-cutter-root .btn-mini {
+    font-family: var(--sans); font-weight: 700; cursor: pointer; border-radius: 9px;
+    border: 1px solid var(--border); transition: transform .08s, background .15s;
+  }
+  #shorts-cutter-root .btn-primary {
+    background: var(--accent); color: #1a0a0a; border: none; width: 100%;
+    padding: 14px; font-size: 15px; margin-top: 4px;
+  }
+  #shorts-cutter-root .btn-primary:active { transform: scale(0.99); }
+  #shorts-cutter-root .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  #shorts-cutter-root .btn-secondary {
+    background: var(--surface-2); color: var(--text); padding: 9px 14px; font-size: 13px;
+  }
+  #shorts-cutter-root .btn-mini {
+    background: transparent; color: var(--accent-2); padding: 5px 11px; font-size: 12px;
+  }
+  #shorts-cutter-root .btn-mini:disabled, #shorts-cutter-root .btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  #shorts-cutter-root .timeline-bar {
+    position: relative; height: 34px; background: var(--surface-2);
+    border-radius: 7px; overflow: hidden; border: 1px solid var(--border);
+  }
+  #shorts-cutter-root .tl-block {
+    position: absolute; top: 0; bottom: 0; opacity: 0.85;
+    border-right: 1px solid var(--bg);
+  }
+  #shorts-cutter-root .timeline-labels {
+    display: flex; justify-content: space-between; font-family: var(--mono);
+    font-size: 11px; color: var(--text-muted); margin-top: 6px;
+  }
+
+  #shorts-cutter-root .seg-row {
+    display: flex; align-items: center; gap: 10px; padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  #shorts-cutter-root .seg-row:last-child { border-bottom: none; }
+  #shorts-cutter-root .seg-index {
+    width: 58px; flex-shrink: 0; font-weight: 800; font-size: 13px;
+    border-left: 3px solid var(--accent); padding-left: 8px;
+  }
+  #shorts-cutter-root .seg-fields { display: flex; align-items: center; gap: 8px; flex: 1; flex-wrap: wrap; }
+  #shorts-cutter-root .seg-fields label { font-size: 10px; color: var(--text-muted); display: flex; flex-direction: column; gap: 3px; }
+  #shorts-cutter-root .seg-fields input {
+    font-family: var(--mono); font-size: 13px; width: 76px; padding: 6px 8px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  }
+  #shorts-cutter-root .seg-dur {
+    font-family: var(--mono); font-size: 11px; color: var(--text-muted);
+    background: var(--surface-2); padding: 4px 8px; border-radius: 6px; align-self: flex-end;
+  }
+  #shorts-cutter-root .seg-remove {
+    background: transparent; border: none; color: var(--text-muted); cursor: pointer;
+    font-size: 15px; width: 26px; height: 26px; border-radius: 6px;
+  }
+  #shorts-cutter-root .seg-remove:hover:not(:disabled) { background: var(--surface-2); color: var(--accent); }
+  #shorts-cutter-root .seg-remove:disabled { opacity: 0.25; cursor: not-allowed; }
+
+  #shorts-cutter-root .checkbox-row {
+    display: flex; align-items: center; gap: 10px; font-size: 14px; padding: 8px 0; cursor: pointer;
+  }
+  #shorts-cutter-root .chip {
+    font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 5px;
+  }
+  #shorts-cutter-root .chip.wide { background: rgba(79,209,197,0.15); color: var(--accent-2); }
+  #shorts-cutter-root .chip.tall { background: rgba(255,93,93,0.15); color: var(--accent); }
+
+  #shorts-cutter-root .tip { color: var(--text-muted); font-size: 12px; margin-top: 10px; line-height: 1.5; }
+
+  #shorts-cutter-root .progress-outer {
+    height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-bottom: 10px;
+  }
+  #shorts-cutter-root .progress-inner {
+    height: 100%; width: 0%; background: var(--accent); transition: width .25s;
+  }
+  #shorts-cutter-root #progressText { font-size: 13px; color: var(--text-muted); margin: 0; }
+
+  #shorts-cutter-root .results-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px;
+  }
+  #shorts-cutter-root .result-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+  }
+  #shorts-cutter-root .result-card.tall { border-color: rgba(255,93,93,0.35); }
+  #shorts-cutter-root .result-card.wide { border-color: rgba(79,209,197,0.35); }
+  #shorts-cutter-root .result-label { font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+  #shorts-cutter-root .result-card video { width: 100%; border-radius: 6px; background: #000; max-height: 220px; }
+  #shorts-cutter-root .result-size { font-family: var(--mono); font-size: 11px; color: var(--text-muted); margin: 8px 0; }
+  #shorts-cutter-root .result-card .btn-secondary { width: 100%; }
+
+  #shorts-cutter-root .top-actions { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<div id="shorts-cutter-root">
+  <header>
+    <div class="eyebrow">100% Browser Me · Koi File Upload Nahi Hoti</div>
+    <h1>Shorts Cutter</h1>
+    <p class="subtitle">Apni lambi video daalo, 5–10 parts ki timing set karo — har part 16:9 (normal) aur 9:16 (Shorts) dono format me ek saath ban jayega. Sab kuch tumhare browser ke andar process hota hai, video kahin server pe nahi jaati.</p>
+  </header>
+
+  <section id="uploadSection" class="card dropzone">
+    <input type="file" id="fileInput" accept="video/*" hidden>
+    <div class="dz-inner">
+      <div class="dz-icon">🎬</div>
+      <p class="dz-title">Video file yahan drop karo</p>
+      <p class="dz-sub">ya click karke file chuno (mp4, mov, webm…)</p>
+    </div>
+  </section>
+
+  <section id="configSection" class="hidden">
+    <div class="top-actions">
+      <button class="btn-mini" id="resetBtn">↺ Naya video chuno</button>
+    </div>
+
+    <div class="card preview-card">
+      <video id="previewVideo" controls></video>
+      <div class="meta" id="metaInfo"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Kitne parts banane hai</h2>
+        <span class="badge" id="partsCountLabel">5 parts</span>
+      </div>
+      <input type="range" id="partsSlider" min="5" max="10" value="5" step="1">
+      <button class="btn-secondary" id="equalSplitBtn">⟲ Barabar (equal) split karo</button>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-bottom:10px;">Timeline</h2>
+      <div class="timeline-bar" id="timelineBar"></div>
+      <div class="timeline-labels"><span>0:00</span><span id="durationLabel">0:00</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Har part ki timing (manually badal sakte ho)</h2>
+        <button class="btn-mini" id="addPartBtn">+ Part jodo</button>
+      </div>
+      <div id="segmentsList"></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-bottom:4px;">Format chuno</h2>
+      <label class="checkbox-row"><input type="checkbox" id="chkWide" checked> <span class="chip wide">16:9</span> Normal video</label>
+      <label class="checkbox-row"><input type="checkbox" id="chkTall" checked> <span class="chip tall">9:16</span> YouTube Shorts</label>
+    </div>
+
+    <button class="btn-primary" id="generateBtn">Clips Banao →</button>
+    <p class="tip">⚠️ Processing real video-speed me hoti hai (jitni clips ki total length, lagbhag utna hi time lagega). Process chalte waqt is tab ko active rakho aur dusre tab pe switch mat karo, warna processing slow ya ruk sakti hai.</p>
+  </section>
+
+  <section id="progressSection" class="hidden card">
+    <h2 style="margin-bottom:12px;">Processing…</h2>
+    <div class="progress-outer"><div class="progress-inner" id="overallProgress"></div></div>
+    <p id="progressText"></p>
+  </section>
+
+  <section id="resultsSection" class="hidden">
+    <div class="card-head">
+      <h2>Tumhari Clips ✅</h2>
+      <button class="btn-secondary" id="downloadAllBtn">⇩ Sab ek saath (ZIP)</button>
+    </div>
+    <div id="resultsGrid" class="results-grid"></div>
+  </section>
+
+  <video id="procVideo" playsinline style="position:fixed; left:-9999px; top:-9999px; width:2px; height:2px;"></video>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function(){
+  const root = document.getElementById('shorts-cutter-root');
+  const palette = ['#ff5d5d','#ffa94d','#ffd43b','#69db7c','#4fd1c5','#4dabf7','#9775fa','#f783ac','#ff8fa3','#82c91e'];
+
+  const state = { file: null, duration: 0, segments: [], results: [] };
+
+  const $ = (id) => document.getElementById(id);
+  const fileInput = $('fileInput');
+  const uploadSection = $('uploadSection');
+  const configSection = $('configSection');
+  const progressSection = $('progressSection');
+  const resultsSection = $('resultsSection');
+  const previewVideo = $('previewVideo');
+  const procVideo = $('procVideo');
+  const partsSlider = $('partsSlider');
+  const partsCountLabel = $('partsCountLabel');
+
+  function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+
+  function parseTime(str) {
+    str = (str || '').trim();
+    if (/^\d+(\.\d+)?$/.test(str)) return parseFloat(str);
+    const parts = str.split(':').map(Number);
+    if (parts.some((n) => isNaN(n))) return NaN;
+    if (parts.length === 2) return parts[0] * 60 + parts[1];
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    return NaN;
+  }
+
+  function formatTime(sec) {
+    sec = Math.max(0, Math.round(sec || 0));
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    const mm = String(m).padStart(2, '0');
+    const ss = String(s).padStart(2, '0');
+    return h > 0 ? `${h}:${mm}:${ss}` : `${m}:${ss}`;
+  }
+
+  function equalSplit(duration, n) {
+    const segs = [];
+    const len = duration / n;
+    for (let i = 0; i < n; i++) {
+      const start = i * len;
+      const end = i === n - 1 ? duration : (i + 1) * len;
+      segs.push({ start, end });
+    }
+    return segs;
+  }
+
+  // ---------- File loading ----------
+  uploadSection.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', (e) => { if (e.target.files[0]) loadVideo(e.target.files[0]); });
+  ['dragover'].forEach((evt) => uploadSection.addEventListener(evt, (e) => { e.preventDefault(); uploadSection.classList.add('drag'); }));
+  ['dragleave', 'drop'].forEach((evt) => uploadSection.addEventListener(evt, (e) => { e.preventDefault(); uploadSection.classList.remove('drag'); }));
+  uploadSection.addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; if (f) loadVideo(f); });
+
+  function loadVideo(file) {
+    if (!file.type.startsWith('video/')) { alert('Sirf video file upload karo.'); return; }
+    state.file = file;
+    const url = URL.createObjectURL(file);
+    previewVideo.src = url;
+    procVideo.src = url;
+    previewVideo.addEventListener('loadedmetadata', function onMeta() {
+      previewVideo.removeEventListener('loadedmetadata', onMeta);
+      state.duration = previewVideo.duration;
+      $('metaInfo').textContent = `Duration: ${formatTime(state.duration)}  ·  ${previewVideo.videoWidth}×${previewVideo.videoHeight}`;
+      $('durationLabel').textContent = formatTime(state.duration);
+      const n = parseInt(partsSlider.value, 10);
+      state.segments = equalSplit(state.duration, n);
+      uploadSection.classList.add('hidden');
+      configSection.classList.remove('hidden');
+      renderSegments();
+      renderTimeline();
+    }, { once: true });
+  }
+
+  $('resetBtn').addEventListener('click', () => {
+    state.file = null; state.duration = 0; state.segments = []; state.results = [];
+    previewVideo.src = ''; procVideo.src = ''; fileInput.value = '';
+    configSection.classList.add('hidden');
+    progressSection.classList.add('hidden');
+    resultsSection.classList.add('hidden');
+    uploadSection.classList.remove('hidden');
+  });
+
+  // ---------- Parts config ----------
+  partsSlider.addEventListener('input', () => { partsCountLabel.textContent = partsSlider.value + ' parts'; });
+  $('equalSplitBtn').addEventListener('click', () => {
+    const n = parseInt(partsSlider.value, 10);
+    state.segments = equalSplit(state.duration, n);
+    renderSegments(); renderTimeline();
+  });
+  $('addPartBtn').addEventListener('click', () => {
+    if (state.segments.length >= 10) return;
+    const last = state.segments[state.segments.length - 1];
+    const remaining = Math.max(1, state.duration - last.end);
+    state.segments.push({ start: last.end, end: Math.min(state.duration, last.end + Math.min(remaining, state.duration / 5)) });
+    renderSegments(); renderTimeline();
+  });
+
+  function renderSegments() {
+    const container = $('segmentsList');
+    container.innerHTML = '';
+    state.segments.forEach((seg, i) => {
+      const row = document.createElement('div');
+      row.className = 'seg-row';
+      row.innerHTML = `
+        <div class="seg-index" style="border-left-color:${palette[i % palette.length]}">Part ${i + 1}</div>
+        <div class="seg-fields">
+          <label>Start <input type="text" class="seg-start" value="${formatTime(seg.start)}"></label>
+          <label>End <input type="text" class="seg-end" value="${formatTime(seg.end)}"></label>
+          <span class="seg-dur">${formatTime(Math.max(0, seg.end - seg.start))}</span>
+        </div>
+        <button class="seg-remove" title="Hata do" ${state.segments.length <= 5 ? 'disabled' : ''}>✕</button>
+      `;
+      row.querySelector('.seg-start').addEventListener('change', (e) => {
+        const v = parseTime(e.target.value);
+        if (!isNaN(v)) seg.start = clamp(v, 0, state.duration);
+        renderSegments(); renderTimeline();
+      });
+      row.querySelector('.seg-end').addEventListener('change', (e) => {
+        const v = parseTime(e.target.value);
+        if (!isNaN(v)) seg.end = clamp(v, 0, state.duration);
+        renderSegments(); renderTimeline();
+      });
+      row.querySelector('.seg-remove').addEventListener('click', () => {
+        if (state.segments.length <= 5) return;
+        state.segments.splice(i, 1);
+        renderSegments(); renderTimeline();
+      });
+      container.appendChild(row);
+    });
+    $('addPartBtn').disabled = state.segments.length >= 10;
+  }
+
+  function renderTimeline() {
+    const bar = $('timelineBar');
+    bar.innerHTML = '';
+    if (!state.duration) return;
+    state.segments.forEach((seg, i) => {
+      const block = document.createElement('div');
+      block.className = 'tl-block';
+      const left = (seg.start / state.duration) * 100;
+      const width = ((seg.end - seg.start) / state.duration) * 100;
+      block.style.left = left + '%';
+      block.style.width = Math.max(width, 0.4) + '%';
+      block.style.background = palette[i % palette.length];
+      block.title = `Part ${i + 1}: ${formatTime(seg.start)} – ${formatTime(seg.end)}`;
+      bar.appendChild(block);
+    });
+  }
+
+  // ---------- Audio graph ----------
+  let audioCtx, audioDest;
+  function ensureAudioGraph() {
+    if (audioCtx) return;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const sourceNode = audioCtx.createMediaElementSource(procVideo);
+    audioDest = audioCtx.createMediaStreamDestination();
+    sourceNode.connect(audioDest);
+  }
+
+  function pickMimeType() {
+    const candidates = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
+    for (const c of candidates) {
+      if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c)) return c;
+    }
+    return '';
+  }
+
+  function drawCropped(video, ctx, vw, vh, W, H) {
+    const targetAspect = W / H;
+    const srcAspect = vw / vh;
+    let sX, sY, sW, sH;
+    if (srcAspect > targetAspect) {
+      sH = vh; sW = vh * targetAspect; sX = (vw - sW) / 2; sY = 0;
+    } else {
+      sW = vw; sH = vw / targetAspect; sX = 0; sY = (vh - sH) / 2;
+    }
+    ctx.drawImage(video, sX, sY, sW, sH, 0, 0, W, H);
+  }
+
+  function seekTo(video, t) {
+    return new Promise((resolve) => {
+      // If we're already essentially at this position, the browser may never
+      // fire 'seeked' (nothing to seek) — resolve immediately in that case.
+      if (Math.abs(video.currentTime - t) < 0.08) {
+        video.currentTime = t;
+        resolve();
+        return;
+      }
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        video.removeEventListener('seeked', onSeeked);
+        clearTimeout(timer);
+        resolve();
+      };
+      const onSeeked = () => finish();
+      video.addEventListener('seeked', onSeeked);
+      video.currentTime = t;
+      // Safety net: never let a missed 'seeked' event hang the whole process.
+      const timer = setTimeout(finish, 1500);
+    });
+  }
+
+  async function processSegment(seg, useWide, useTall) {
+    await seekTo(procVideo, seg.start);
+
+    const mime = pickMimeType();
+    const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+    const canvases = {};
+    const recorders = {};
+    const chunks = {};
+
+    function setupCanvas(key, w, h) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      const stream = c.captureStream(30);
+      audioDest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+      const opts = mime ? { mimeType: mime, videoBitsPerSecond: 8000000 } : { videoBitsPerSecond: 8000000 };
+      const rec = new MediaRecorder(stream, opts);
+      chunks[key] = [];
+      rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks[key].push(e.data); };
+      canvases[key] = ctx;
+      recorders[key] = rec;
+    }
+
+    if (useWide) setupCanvas('wide', 1920, 1080);
+    if (useTall) setupCanvas('tall', 1080, 1920);
+
+    Object.values(recorders).forEach((r) => r.start());
+    await procVideo.play();
+
+    await new Promise((resolve) => {
+      const segDur = seg.end - seg.start;
+      const deadline = performance.now() + (segDur + 8) * 1000; // safety net against any stall
+      function draw() {
+        if (procVideo.ended || procVideo.currentTime >= seg.end - 0.03 || performance.now() > deadline) { resolve(); return; }
+        const vw = procVideo.videoWidth, vh = procVideo.videoHeight;
+        if (canvases.wide) drawCropped(procVideo, canvases.wide, vw, vh, 1920, 1080);
+        if (canvases.tall) drawCropped(procVideo, canvases.tall, vw, vh, 1080, 1920);
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+    });
+
+    procVideo.pause();
+
+    const results = {};
+    await Promise.all(Object.keys(recorders).map((key) => new Promise((res) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        results[key] = { blob: new Blob(chunks[key], { type: mime || 'video/webm' }), ext };
+        res();
+      };
+      recorders[key].onstop = finish;
+      try { recorders[key].stop(); } catch (e) { finish(); }
+      setTimeout(finish, 5000);
+    })));
+
+    return results;
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  function makeCard(label, blob, filename, kind) {
+    const url = URL.createObjectURL(blob);
+    const card = document.createElement('div');
+    card.className = `result-card ${kind}`;
+    card.innerHTML = `
+      <div class="result-label">${label}</div>
+      <video src="${url}" controls></video>
+      <div class="result-size">${(blob.size / 1024 / 1024).toFixed(1)} MB</div>
+      <button class="btn-secondary download-btn">⇩ Download</button>
+    `;
+    card.querySelector('.download-btn').addEventListener('click', () => downloadBlob(blob, filename));
+    return card;
+  }
+
+  function addResultCard(i, res) {
+    const grid = $('resultsGrid');
+    if (res.wide) grid.appendChild(makeCard(`Part ${i + 1} · 16:9`, res.wide.blob, `Part${i + 1}_16x9.${res.wide.ext}`, 'wide'));
+    if (res.tall) grid.appendChild(makeCard(`Part ${i + 1} · 9:16`, res.tall.blob, `Part${i + 1}_9x16.${res.tall.ext}`, 'tall'));
+  }
+
+  $('generateBtn').addEventListener('click', async () => {
+    for (const seg of state.segments) {
+      if (isNaN(seg.start) || isNaN(seg.end) || seg.start < 0 || seg.end > state.duration + 0.5 || seg.end <= seg.start) {
+        alert('Kisi part ki timing sahi nahi hai, ek baar check kar lo.');
+        return;
+      }
+    }
+    const useWide = $('chkWide').checked, useTall = $('chkTall').checked;
+    if (!useWide && !useTall) { alert('Kam se kam ek format toh chuno (16:9 ya 9:16).'); return; }
+    if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) {
+      alert('Yeh browser is feature ko support nahi karta. Chrome ya Edge ka latest version try karo.');
+      return;
+    }
+
+    configSection.classList.add('hidden');
+    progressSection.classList.remove('hidden');
+    resultsSection.classList.add('hidden');
+    $('resultsGrid').innerHTML = '';
+
+    ensureAudioGraph();
+    try { await audioCtx.resume(); } catch (e) {}
+
+    state.results = [];
+    const total = state.segments.length;
+    for (let i = 0; i < total; i++) {
+      $('progressText').textContent = `Part ${i + 1} / ${total} process ho raha hai…`;
+      try {
+        const res = await processSegment(state.segments[i], useWide, useTall);
+        state.results[i] = res;
+        addResultCard(i, res);
+      } catch (err) {
+        console.error(err);
+        $('progressText').textContent = `Part ${i + 1} me error aaya: ${err.message}`;
+      }
+      $('overallProgress').style.width = ((i + 1) / total * 100) + '%';
+    }
+    $('progressText').textContent = 'Sab parts ban gaye! 🎉 Neeche scroll karo aur download karo.';
+    resultsSection.classList.remove('hidden');
+  });
+
+  $('downloadAllBtn').addEventListener('click', async () => {
+    if (typeof JSZip === 'undefined') { alert('ZIP feature load nahi ho paya, har clip ko alag-alag download kar lo.'); return; }
+    const zip = new JSZip();
+    state.results.forEach((r, i) => {
+      if (!r) return;
+      if (r.wide) zip.file(`Part${i + 1}_16x9.${r.wide.ext}`, r.wide.blob);
+      if (r.tall) zip.file(`Part${i + 1}_9x16.${r.tall.ext}`, r.tall.blob);
+    });
+    const content = await zip.generateAsync({ type: 'blob' });
+    downloadBlob(content, 'shorts_parts.zip');
+  });
+})();
+</script>
+</body>
+</html>
