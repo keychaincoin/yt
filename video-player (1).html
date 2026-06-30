@@ -1,0 +1,246 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Video Dekhein</title>
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --card: #1a1a1a;
+    --accent: #ff3b30;
+    --text: #f5f5f5;
+    --muted: #9a9a9a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 24px;
+    max-width: 480px;
+    width: 100%;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+  }
+  h1 {
+    font-size: 18px;
+    margin: 0 0 16px;
+    text-align: center;
+    color: var(--text);
+  }
+  .player-wrap {
+    position: relative;
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #000;
+  }
+  .player-wrap.landscape { aspect-ratio: 16 / 9; }
+  .player-wrap.shorts { aspect-ratio: 9 / 16; max-width: 320px; margin: 0 auto; }
+  iframe {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    border: 0;
+  }
+  .input-area {
+    margin-top: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  input[type="text"] {
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid #333;
+    background: #111;
+    color: var(--text);
+    font-size: 14px;
+  }
+  button {
+    padding: 12px;
+    border-radius: 8px;
+    border: none;
+    background: var(--accent);
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  button:hover { opacity: 0.9; }
+  .hint {
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+    margin-top: 10px;
+  }
+  .share-row {
+    margin-top: 14px;
+    display: flex;
+    gap: 8px;
+  }
+  .share-row button {
+    flex: 1;
+    background: #2a2a2a;
+  }
+  .placeholder {
+    aspect-ratio: 16/9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+    padding: 20px;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>📹 Video Dekhein</h1>
+
+  <div id="playerArea">
+    <div class="placeholder">YouTube video ya Shorts ka link neeche daalein</div>
+  </div>
+
+  <div class="input-area">
+    <input type="text" id="ytUrl" placeholder="YouTube video/Shorts ka link yahan paste karein">
+    <button onclick="loadVideo()">Video Dikhayein</button>
+  </div>
+
+  <div class="share-row" id="shareRow" style="display:none;">
+    <button onclick="copyShareLink()">🔗 Link Copy Karein</button>
+    <button onclick="shareWhatsApp()">📲 WhatsApp Par Bhejein</button>
+  </div>
+
+  <p class="hint">Ye player seedha YouTube se video play karta hai — customer ko bina app ya download ke turant video dikh jaayegi.</p>
+</div>
+
+<script>
+function extractVideoId(url) {
+  let id = null;
+  // Standard watch URL
+  let match = url.match(/[?&]v=([^&]+)/);
+  if (match) id = match[1];
+  // youtu.be short link
+  if (!id) {
+    match = url.match(/youtu\.be\/([^?&]+)/);
+    if (match) id = match[1];
+  }
+  // Shorts URL
+  if (!id) {
+    match = url.match(/shorts\/([^?&]+)/);
+    if (match) id = match[1];
+  }
+  return id;
+}
+
+function isShorts(url) {
+  return url.includes('/shorts/');
+}
+
+let currentVideoId = null;
+
+function loadVideo() {
+  const url = document.getElementById('ytUrl').value.trim();
+  const id = extractVideoId(url);
+  const playerArea = document.getElementById('playerArea');
+  const shareRow = document.getElementById('shareRow');
+
+  if (!id) {
+    playerArea.innerHTML = '<div class="placeholder">⚠️ Sahi YouTube link daalein (video ya Shorts)</div>';
+    shareRow.style.display = 'none';
+    return;
+  }
+
+  currentVideoId = id;
+  const shortsMode = isShorts(url);
+  const wrapClass = shortsMode ? 'player-wrap shorts' : 'player-wrap landscape';
+  const originalUrl = url;
+
+  // Check if running from file:// — embed API needs http/https to work properly
+  if (window.location.protocol === 'file:') {
+    playerArea.innerHTML = `
+      <div class="placeholder">
+        ⚠️ Ye page seedha file kholkar nahi chalega.<br><br>
+        Isse kisi hosting (GitHub Pages / Netlify) par upload karein ya local server se kholein.<br><br>
+        Filhal seedha YouTube par dekhein:<br>
+        <a href="${originalUrl}" target="_blank" style="color:#ff3b30;">▶ YouTube par dekhein</a>
+      </div>
+    `;
+    shareRow.style.display = 'none';
+    return;
+  }
+
+  playerArea.innerHTML = `
+    <div class="${wrapClass}">
+      <iframe
+        id="ytFrame"
+        src="https://www.youtube.com/embed/${id}?rel=0&enablejsapi=1"
+        title="YouTube video player"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen>
+      </iframe>
+    </div>
+    <div id="fallbackMsg" style="display:none; margin-top:12px; text-align:center; color:#9a9a9a; font-size:13px;">
+      ⚠️ Ye video embed nahi ho pa rahi (owner ne embedding disable ki hai).<br>
+      <a href="${originalUrl}" target="_blank" style="color:#ff3b30;">▶ Seedha YouTube par dekhein</a>
+    </div>
+  `;
+
+  shareRow.style.display = 'flex';
+
+  // Agar iframe load hi nahi ho paata (embedding disabled), kuch seconds baad fallback dikhayein
+  setTimeout(() => {
+    const frame = document.getElementById('ytFrame');
+    if (frame) {
+      frame.onerror = () => {
+        document.getElementById('fallbackMsg').style.display = 'block';
+      };
+    }
+  }, 100);
+}
+
+function buildShareUrl() {
+  const base = window.location.origin + window.location.pathname;
+  return `${base}?v=${currentVideoId}`;
+}
+
+function copyShareLink() {
+  const link = buildShareUrl();
+  navigator.clipboard.writeText(link).then(() => {
+    alert('Link copy ho gaya! Ab ise customer ko bhej sakte hain.');
+  });
+}
+
+function shareWhatsApp() {
+  const link = buildShareUrl();
+  const text = encodeURIComponent(`Ye video dekhein: ${link}`);
+  window.open(`https://wa.me/?text=${text}`, '_blank');
+}
+
+// Agar URL mein already ?v= param ho (shared link se khola gaya), toh auto-load karein
+window.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(window.location.search);
+  const vid = params.get('v');
+  if (vid) {
+    document.getElementById('ytUrl').value = `https://www.youtube.com/watch?v=${vid}`;
+    loadVideo();
+  }
+});
+</script>
+
+</body>
+</html>
